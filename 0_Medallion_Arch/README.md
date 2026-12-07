@@ -41,7 +41,7 @@
 > Fabric provides lakehouses, pipelines, notebooks, and other tools for this pattern. In this demo, you create the layers and configure the ingestion, transformations, and orchestration yourself.
 
 > **Important**
-> If you are not able to see the `auto-create report` option neither `copilot` be aware you need to enable AI features in your tenant, click [here](https://github.com/Cloud2BR-MSFTLearningHub/MicrosoftCloudEssentialsHub/blob/main/0_Azure/2_AzureAnalytics/0_Fabric/demos/6_PBiCopilot.md#tenant-configuration) to see how.
+> Auto-create report and Copilot are different experiences. For Copilot, check the [current prerequisites and tenant settings](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-introduction). For auto-create report, follow the [Power BI tutorial](https://learn.microsoft.com/en-us/power-bi/fundamentals/fabric-get-started).
 
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/7eec0098-7b7b-453c-9dbb-ee1a6390577b">
@@ -279,7 +279,7 @@ Replace the example columns (`Name`, `Count`, `price`, and `tax`) with columns f
 
 ### Step 6: Enable Data Access for Reporting
 1. **Configure SQL Analytics Endpoint**:
-   - Validate if you have the SQL Analytics Endpoint configured, you can review it from workspace view, primarly is required for Gold layer to be accessible to your reporting tools. 
+   - For the SQL analytics endpoint route shown here, check the Gold lakehouse endpoint and your permissions. An endpoint is not required for every reporting approach: Direct Lake on OneLake connects to OneLake directly. See [Direct Lake model development](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-develop).
 
     <img width="550" alt="image" src="https://github.com/user-attachments/assets/77b4cbf9-6dba-4cc5-bc20-5755ae14bc8b">
 
@@ -296,7 +296,7 @@ Replace the example columns (`Name`, `Count`, `price`, and `tax`) with columns f
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/2cd16d3a-3ac8-4546-bb14-9d066cdabb62">
 
 3. **Create Power BI Reports**: Use Power BI in Direct Lake Mode to create reports and dashboards from the data in the Gold layer.
-   - Connect to the `curated_Gold` lakehouse using the SQL analytics endpoint.
+   - For the illustrated SQL endpoint route, create the semantic model from the `curated_Gold` lakehouse's SQL analytics endpoint. Direct Lake on SQL can fall back to DirectQuery in certain cases; Direct Lake on OneLake does not. See [how Direct Lake works](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-how-it-works).
    - Build reports and dashboards that provide insights into the data.
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/c0861bc6-bcdb-426a-95c6-c396078e19b3">
@@ -307,7 +307,7 @@ Create a new report:
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/1ae58ad5-8c91-452b-ad79-2e14e38c69a1">
 
-If you click `auto-create report`, Copilot will create a draft report for you:
+Select `auto-create report` to generate a report from the semantic model:
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/2c3403ca-0cde-4008-a8c1-ae3c92f196e8">
 
