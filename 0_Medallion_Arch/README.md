@@ -38,7 +38,7 @@
 | **Gold Layer** | This layer contains curated and aggregated data that is ready for consumption by business intelligence and reporting tools. The data in the Gold layer is highly structured and optimized for performance. |
 
 > **Note**
-> This demo will be created step by step. Please note that Microsoft Fabric already assists by setting up the medallion flow for you.
+> Fabric provides lakehouses, pipelines, notebooks, and other tools for this pattern. In this demo, you create the layers and configure the ingestion, transformations, and orchestration yourself.
 
 > **Important**
 > If you are not able to see the `auto-create report` option neither `copilot` be aware you need to enable AI features in your tenant, click [here](https://github.com/Cloud2BR-MSFTLearningHub/MicrosoftCloudEssentialsHub/blob/main/0_Azure/2_AzureAnalytics/0_Fabric/demos/6_PBiCopilot.md#tenant-configuration) to see how.
@@ -157,12 +157,10 @@ VALUES
 </video>
 
 > **Important**
-> Besides using Data pipelines to bring your SQL information, you can also leverage Microsoft Fabric's mirrored SQL capability. This feature allows you to create a mirrored copy of your SQL database, improving data availability, reliability, and disaster recovery. By maintaining a synchronized copy of your database in a different location, it ensures that your data is always accessible, even in the event of a failure or outage.
+> As an alternative to a copy pipeline, [Fabric database mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/overview) continuously replicates supported source data into OneLake for analytics, typically with low latency. Replication can lag and depends on source-specific requirements and limitations. Mirroring is not a substitute for backups, operational high availability, or a disaster-recovery plan.
 
 > **Note**
-> `The mirroring process can involve both inbound and outbound connections`. Inbound connections refer to data coming into Azure from external sources, such as an on-premises SQL database being mirrored in Azure. Outbound connections, on the other hand, refer to data going out from Azure to external destinations, like mirroring an Azure SQL database to Microsoft Fabric. This setup allows for seamless data flow and integration across different platforms, ensuring data consistency and availability. <br/> <br/>
-> `For example, both Azure SQL Database and Microsoft Fabric are Microsoft products. However, the concept of outbound connections still applies because the data is moving from one service (Azure SQL Database) to another service (Microsoft Fabric), even though they are both within the Microsoft ecosystem. This movement of data is considered outbound because it is leaving the Azure SQL Database environment and entering the Microsoft Fabric environment`. <br/> <br/>
-> Under the Zero Trust Architecture, both inbound and outbound connections are treated with the same level of scrutiny and security protocols. This means that whether the connection is inbound or outbound, it is subject to strict verification processes to ensure it is safe and authorized. Key principles of Zero Trust include verification of every access request, least privilege access, continuous monitoring, and micro-segmentation. By applying these principles, Azure ensures that both inbound and outbound connections are secure, reducing the risk of unauthorized access and data breaches.
+> Check the networking, identity, permissions, and supported tables for your specific source in the [mirroring documentation](https://learn.microsoft.com/en-us/fabric/mirroring/overview). Do not assume the same inbound or outbound rules apply to every source.
 
 
 <video controls width="550" aria-label="Microsoft Fabric mirrored SQL configuration walkthrough">
@@ -211,20 +209,24 @@ VALUES
 
 **PySpark Code to Move Data from Bronze to Silver**:
 
+Use the **Copy ABFS path** action for each table in the Fabric portal; see [OneLake paths](https://learn.microsoft.com/en-us/fabric/onelake/onelake-azure-databricks). Replace all placeholders below. The destination is overwritten: use sample data and confirm the target before running.
+
 ```python
 # Read data from the Bronze layer
-bronze_df = spark.read.format("delta").load("abfss://<your-container-name>@<your-storage-account-name>.dfs.core.windows.net/<your-bronze-lakehousename>.Lakehouse/Tables/<table name>")
+bronze_df = spark.read.format("delta").load("abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<bronze_lakehouse>.Lakehouse/Tables/<table_name>")
 
 # Perform transformations (if any)
 silver_df = bronze_df  # Assuming no transformations for simplicity
 
 # Write data to the Silver layer
-silver_df.write.mode("overwrite").option("mergeSchema", "true").format("delta").save("abfss://<your-container-name>@<your-storage-account-name>.dfs.core.windows.net/<your-silver-lakehousename>.Lakehouse/Tables/<table_name>")
+silver_df.write.mode("overwrite").option("mergeSchema", "true").format("delta").save("abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<silver_lakehouse>.Lakehouse/Tables/<table_name>")
 ```
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/16181f57-67b6-4141-8259-cf2ca0fc072e">
 
 To see more, [view the Bronze-to-Silver sample notebook in the source repository](https://github.com/Cloud2BR-MSFTLearningHub/Fabric-MCP-Agent2Agent/blob/main/0_Medallion_Arch/src/0_notebook_bronze_to_silver.ipynb).
+
+The notebooks contain example workspace and lakehouse names, including `cleansed_test_Silver`. Replace them with your own paths and review every overwrite destination before running.
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/5affce77-ec21-4b03-881e-877ff2425b9d">
 
@@ -246,8 +248,10 @@ To see more, [view the Silver-to-Gold sample notebook in the source repository](
 **PySpark Code to Move Data from Silver to Gold**:
 
 ```python
+from pyspark.sql.functions import avg, sum
+
 # Read data from the Silver layer
-silver_df = spark.read.format("delta").load("abfss://<your-container-name>@<your-storage-account-name>.dfs.core.windows.net/<your-silver-lakehouse>.Lakehouse/Tables/<table name>")
+silver_df = spark.read.format("delta").load("abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<silver_lakehouse>.Lakehouse/Tables/<table_name>")
 
 # Perform aggregations
 gold_df = silver_df.groupBy("Name").agg(
@@ -257,16 +261,18 @@ gold_df = silver_df.groupBy("Name").agg(
 )
 
 # Write data to the Gold layer
-gold_df.write.mode("overwrite").option("mergeSchema", "true").format("delta").save("abfss://<your-container-name>@<your-storage-account-name>.dfs.core.windows.net/<your-gold-lakehouse name>.Lakehouse/Tables/<your table name>")
+gold_df.write.mode("overwrite").option("mergeSchema", "true").format("delta").save("abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<gold_lakehouse>.Lakehouse/Tables/<table_name>")
 ```
+
+Replace the example columns (`Name`, `Count`, `price`, and `tax`) with columns from your Silver table. The destination is overwritten; verify its path before running.
 
 <img width="550" alt="image" src="https://github.com/user-attachments/assets/d092d34f-86f5-4853-aea7-88ff4062f4af">
 
 ### Step 5: Set Up Pipelines for Orchestration
 1. **Create Pipelines**: Create pipelines to automate the movement of data from the Bronze layer to the Silver layer, and from the Silver layer to the Gold layer.
    - In Data Factory, create a new pipeline.
-   - Add a copy activity to move data from the `raw_Bronze` lakehouse to the `cleansed_Silver` lakehouse.
-   - Add another copy activity to move data from the `cleansed_Silver` lakehouse to the `curated_Gold` lakehouse.
+   - Add notebook activities for the Bronze-to-Silver and Silver-to-Gold transformations above, and configure their dependency so the Gold step starts after Silver succeeds.
+   - Use a copy activity when moving data without those transformations; copying alone does not run notebook logic.
 2. **Schedule Pipelines**: Schedule these pipelines to run at appropriate intervals.
    - Set up triggers in Data Factory to run the pipelines on a schedule that aligns with your data freshness requirements.
    - Consider the frequency of data updates and the latency that is acceptable for your use case.

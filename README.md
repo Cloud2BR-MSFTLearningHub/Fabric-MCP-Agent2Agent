@@ -1,14 +1,45 @@
-# Demo: Configure the Microsoft Fabric MCP Connector in Copilot Studio
+# Fabric data agents: Copilot Studio, MCP, and Microsoft Foundry
+
+> **Documentation reviewed:** December 6, 2026. Features, interfaces, licensing, and regional availability change; verify the linked Microsoft documentation and your tenant before deploying.
+
+This guide prepares data in Fabric, creates a data agent, and explores supported ways to use it from Copilot Studio, MCP clients, and Microsoft Foundry. The core [Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) is generally available; individual integrations and features can have different preview statuses and limitations.
+
+> **Security and data handling:** Agent responses can leave the Fabric compliance boundary or geographic region when sent to an external client or Copilot Studio. Review the destination's terms, data handling, tenant settings, permissions, and your organization's policies before connecting or sharing data. Never paste access tokens or production secrets into a repository, prompt, screenshot, or chat.
+
+## Choose the integration
+
+| Route | When to use it | Current Microsoft guidance |
+| --- | --- | --- |
+| **Copilot Studio: Fabric IQ Data MCP tool** | Add a published Fabric data agent to a Copilot Studio agent using the GitHub Copilot harness. | [Tool-based guide](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-copilot-studio-tool); follow its current prerequisites and channel instructions. |
+| **Copilot Studio: connected Fabric agent** | Use the earlier connected-agent experience with the standard harness. | [Connected-agent guide](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-copilot-studio) is labeled **preview**; Teams is validated, while Microsoft 365 Copilot is not currently supported for this route. |
+| **Data agent MCP endpoint** | Connect a compatible custom client or development tool directly to the published data agent. | [Data agent MCP server](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server); requires MCP streamable HTTP and a Fabric bearer token. |
+| **Microsoft Foundry: Fabric IQ tool** | Connect a Foundry agent to a supported Fabric IQ hosted MCP server. | [Fabric IQ tool (preview)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/fabric-iq); use discovery and the server's returned authentication audience. |
+
+These are different integration paths. The older **Agents > Add an agent** experience is not the same as adding **Fabric IQ Data MCP** under **Tools**. Agent-to-agent collaboration and MCP are related concepts, not interchangeable protocol names; a connected agent does not by itself establish that the A2A protocol is used.
+
+```mermaid
+flowchart LR
+    U["User"] --> C["Copilot Studio"]
+    C -->|GitHub Copilot harness: Fabric IQ Data MCP tool| F["Published Fabric data agent"]
+    C -->|Standard harness: connected agent preview| F
+    M["MCP client"] -->|Streamable HTTP + Fabric token| F
+    A["Microsoft Foundry agent"] -->|Fabric IQ tool preview| F
+    F --> D["Authorized Fabric data sources"]
+```
+
+The diagrams and screenshots later on this page show earlier workshop experiences; UI names and supported features can differ from the current paths above.
 
 <details markdown="1">
 <summary><b>List of References</b> (Click to expand)</summary>
 
 - [Microsoft MCP Servers](https://github.com/microsoft/mcp) - Catalog of official Microsoft MCP (Model Context Protocol) server implementations for AI-powered data access and tool integration
 - [Connect your agent to an existing Model Context Protocol (MCP) server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent)
-- [Consume Fabric data agent from Azure AI Foundry Services (preview)](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-foundry) - AI Foundry approach (full code)
+- [Connect agents to Microsoft Fabric with Fabric IQ (preview)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/fabric-iq)
+- [Data agent as an MCP server](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server)
+- [Consume a Fabric data agent as a Copilot Studio tool](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-copilot-studio-tool)
 - [Microsoft Fabric end-to-end security scenario](https://learn.microsoft.com/en-us/fabric/security/security-scenario)
 - [Fabric data agent example with the AdventureWorks dataset (preview)](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-end-to-end-tutorial)
-- [What is Azure AI Foundry?](https://learn.microsoft.com/en-us/azure/ai-foundry/what-is-azure-ai-foundry#which-type-of-project-do-i-need)
+- [What is Microsoft Foundry?](https://learn.microsoft.com/en-us/azure/foundry/what-is-foundry)
 - [Best Practice Guidance for PTU](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/best-practice-guidance-for-ptu/4152133) - blog
 - [Copilot Studio MCP Catalog](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-microsoft-mcp-servers)
 - [Connect to an existing Model Context Protocol (MCP) server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent)
@@ -17,8 +48,8 @@
 - [Connect to an existing Model Context Protocol (MCP) server](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) - MCP
 - [Connecting an Agent in Copilot Studio to an MCP Server](https://techcommunity.microsoft.com/blog/microsoft365copilotblog/connecting-an-agent-in-copilot-studio-to-an-mcp-server/4448362) - blog 
 - [Connect AI Agents to Fabric API for GraphQL with a local Model Context Protocol (MCP) server](https://learn.microsoft.com/en-us/fabric/data-engineering/api-graphql-local-model-context-protocol)
-- [Fabric data agent concepts (preview)](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)
-- [How to create a Fabric data agent (preview)](https://learn.microsoft.com/en-us/fabric/data-science/how-to-create-data-agent)
+- [Fabric data agent concepts](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent)
+- [How to create a Fabric data agent](https://learn.microsoft.com/en-us/fabric/data-science/how-to-create-data-agent)
 - [Fabric data agent example with the AdventureWorks dataset (preview)](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-scenario): `This example sets up a Fabric data agent to enable conversational AI over enterprise data`. It connects to a lakehouse with the AdventureWorks dataset and allows users to ask natural language questions. The agent interprets queries, accesses data from sources like warehouses, semantic models, and KQL databases, and returns insights. It simplifies data interaction without requiring code or SQL.
 
 </details>
@@ -28,7 +59,10 @@
 
 - [Prepare your data](#prepare-your-data)
 - [Use Fabric Data Agent Preferred for Semantic Models](#use-fabric-data-agent-preferred-for-semantic-models)
-- [Fabric Data linked to Copilot Studio MCP](#fabric-data-linked-to-copilot-studio-mcp)
+- [Connect the data agent in Copilot Studio](#connect-the-data-agent-in-copilot-studio)
+- [Connect a direct MCP client](#connect-a-direct-mcp-client)
+- [Connect Microsoft Foundry](#connect-microsoft-foundry)
+- [Troubleshooting and validation](#troubleshooting-and-validation)
 
 </details>
 
@@ -98,16 +132,7 @@ From [Microsoft Documentation](https://learn.microsoft.com/pt-br/fabric/fundamen
 
 <img width="1141" height="668" alt="MCP-Fabric-Agent2Agent-CopilotStudio-data agent Fabric + AI Foundry drawio" src="https://github.com/user-attachments/assets/5742dc3a-427d-4ab5-862d-ba291a31fc35" />
 
-> **Note**
-> About the licensing: [Microsoft 365 Copilot Pricing – AI Agents | Copilot Studio](https://www.microsoft.com/en-us/microsoft-365-copilot/pricing/copilot-studio?msockid) <br/>
-> Copilot Credit consumption rates:
-> - Regular (non-generative AI) = 1 Copilot Credit; and
-> - Generative AI (answers over your data) = 2 Copilot Credits.
-> Customers can use a mix of classic and generative AI messages with the capacity. [Learn more](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp//microsoft/bade/documents/products-and-services/en-us/bizapps/Power-Platform-Licensing-Guide-September-2025.pdf)
-> - Copilot Credits are offered via prepaid Copilot Credit pack subscription licenses. One Copilot Credit pack = 25,000 Copilot Credits.
-> - The Copilot Studio pay-as-you-go meter allows you to post-pay based on the actual number of Copilot Credits consumed in a month.
-
-<img width="1309" height="944" alt="image" src="https://github.com/user-attachments/assets/c633ed23-55dd-46a0-855b-df11894bd324" />
+> **Licensing and cost:** Fabric capacity and Copilot Studio/Foundry usage can incur separate charges. Copilot Credit consumption depends on the harness, features, tools, channel, and licensing; a single message can incur multiple charges. See the current [Copilot Studio billing rates](https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management), [licensing](https://learn.microsoft.com/en-us/microsoft-copilot-studio/billing-licensing), and [Fabric pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/).
 
 ## Prepare your data
 
@@ -127,16 +152,13 @@ Click [here to read more about Azure Databricks + Fabric](https://github.com/Clo
 
 ## Use Fabric Data Agent (Preferred for Semantic Models)
 
-> Data Agent (AI skills in your data) in Microsoft Fabric enable users to `create conversational AI experiences that answer questions about data stored
-> in lakehouses, warehouses, Power BI semantic models, and KQL databases`. These skills make data insights accessible and
-> actionable, allowing users to `interact with data naturally and receive relevant answers without needing technical expertise`.
-> You can create custom Q&A systems using generative AI, guiding the AI with instructions and examples to ensure it understands your organization's context and data.
+> A Fabric data agent can answer natural-language questions over supported sources, including lakehouses, warehouses, Power BI semantic models, KQL databases, and ontologies. Instructions and examples provide context, but do not guarantee accurate answers; evaluate responses against trusted data.
 
 Key Features:
 
 - Customizable Q&A Systems: Tailor the AI to answer specific questions relevant to your organization.
 - Generative AI: Leverage advanced AI to interact with your data, enhancing data-driven decision-making.
-- Ease of Use: Once set up, users can simply ask questions and get accurate answers without needing deep technical knowledge.
+- Ease of Use: Users can ask natural-language questions; evaluate generated queries and answers against trusted results before relying on them.
 
 E.g: 
 
@@ -155,19 +177,19 @@ E.g:
       Your browser does not support the video tag.
     </video>
 
-3. **F2 Fabric capacity or higher**: Ensure you have the appropriate Fabric capacity.
+3. **Capacity**: Use a paid Fabric F2 or higher, or Power BI Premium per capacity P1 or higher with Fabric enabled. Capacity and other licensing requirements depend on the route and workload.
 4. **Workspace configured with Fabric Capacity**:
 
     <img width="200" height="300" alt="image" src="https://github.com/user-attachments/assets/7fbfb16d-a32a-4540-bd03-e6b3c0412a5b">
 
     <img width="700" height="300" alt="image" src="https://github.com/user-attachments/assets/1cb31d49-6138-4c95-835a-a61ccb08661b">
 
-5. At least one of these: A warehouse, a lakehouse, one or more Power BI semantic models, or a KQL database with data.
+5. At least one supported source with data, such as a warehouse, lakehouse, Power BI semantic model, KQL database, mirrored database, or ontology. The caller needs appropriate access. Configure cross-geo AI processing and storage only as required by the [tenant settings](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-tenant-settings). Copilot Studio additionally requires the licenses listed in its integration guide.
       
 </details>
 
 <details markdown="1">
-<summary><b> How it works (Click to expand)</summary>
+<summary><b> How it works</b> (Click to expand)</summary>
 
 1. Go to the `workspace`, click on `+ New item`, search for `Data agent`, and select it.
 
@@ -194,10 +216,10 @@ E.g:
 </details>
 
 > **Note**
-> Or use: MCP Server (For Custom Integrations) you create it and connect via Power Platform for example.
+> A published Fabric data agent also exposes its own MCP server; custom integrations must use a compatible MCP client and Fabric authentication. See [Connect a direct MCP client](#connect-a-direct-mcp-client).
 
 <details markdown="1">
-<summary><b> Examples of what to ask (Click to expand)</summary>
+<summary><b> Examples of what to ask</b> (Click to expand)</summary>
 
 | **Question**                                                                 | **Example of it looks**                                                                                       |
 |------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
@@ -211,12 +233,28 @@ E.g:
 
 </details>
 
-## Fabric Data linked to Copilot Studio (MCP)
+## Connect the data agent in Copilot Studio
 
-1. Create a Data Agent in Microsoft Fabric and connect it to your semantic model.
-2. Publish the agent and verify that it is running successfully.
-3. In Copilot Studio, go to `Agents → Add an agent`, then `select your Fabric Data Agent from the list.`
-4. Test the integration by running sample queries such as: `What was the revenue last quarter?`
+### Prepare and publish
+
+1. In a Fabric workspace on an eligible capacity, create a data agent and add the supported source and relevant tables. For a lakehouse, load files into tables first. Add specific instructions and representative examples where supported.
+2. Test questions against known results, inspect generated queries, and publish the agent with a detailed description. Confirm the maker can read both the agent and its data sources.
+3. Use the same tenant and account for Fabric and Copilot Studio during setup. Confirm workspace, capacity, tenant settings, licensing, and intended data handling.
+
+### Newer tool-based experience: GitHub Copilot harness
+
+1. In Copilot Studio, select the desired environment. From **Agents**, select the arrow next to **New agent**, then **Agent** under **Optimize your business processes** as described in Microsoft's [tool-based guide](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-copilot-studio-tool).
+2. On the agent's **Build** tab, select **Tools > +**, search for **Fabric**, and select **Fabric IQ Data MCP**. Create or choose the Microsoft Fabric IQ connection. This connector is specific to the Copilot Studio integration; it is not a standalone connector for Power Automate, Power Apps, or Logic Apps.
+3. From the OneLake catalog, select the published data agent. Write a precise tool description identifying its subject area, source, and supported questions.
+4. Choose **User** or **Maker** authentication. User mode uses each end user's access to the agent and underlying data; Maker mode uses the maker's credentials, so users see data through the maker's access. Select Maker only after explicit security and data-owner review.
+5. Add orchestration instructions, **Save**, and use **Preview** to test both correct and ambiguous questions. Use **Evaluate** for a repeatable test set, including a user without access in User mode.
+6. Publish and enable an appropriate channel following the current tool-based guide. Microsoft documents Teams and Microsoft 365 Copilot in that experience; verify availability and licensing in your tenant.
+
+### Earlier connected-agent experience: standard harness (preview)
+
+For the earlier experience, choose **Agents > Add an agent > Microsoft Fabric**, create or select the Fabric data agent connection, and choose a published agent. Configure its description and **User authentication** or **Agent author authentication**, then enable generative orchestration, test, and publish. In User mode each user needs access to the agent and underlying data; author mode uses the author's access and requires careful review. Follow the [connected-agent guide](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-microsoft-copilot-studio) for its connector and current limitations. That route is documented as preview, validated for Teams, and not currently supported in Microsoft 365 Copilot.
+
+The following images and video illustrate the earlier connected-agent workflow and may not match the newer tool-based UI:
 
 <img width="1898" height="993" alt="image" src="https://github.com/user-attachments/assets/94620e12-61df-4233-93db-b04af1bdd294" />
 
@@ -226,3 +264,29 @@ E.g:
   <source src="https://github.com/user-attachments/assets/bdb581c2-ccc9-48b1-a4ce-6b3c465f10bc" type="video/mp4">
   Your browser does not support the video tag.
 </video>
+
+## Connect a direct MCP client
+
+1. Publish the Fabric data agent and open **Settings > Model Context Protocol**. Copy its server URL and check the advertised tool name and description.
+2. Use a client that supports MCP **streamable HTTP** and can attach a Fabric bearer token. The endpoint follows `https://api.fabric.microsoft.com/v1/mcp/workspaces/{workspaceId}/dataagents/{dataAgentId}/agent`; copy the actual URL from the agent settings.
+3. Obtain a token for `https://api.fabric.microsoft.com/.default` with a supported identity, and grant that identity access to the agent and its data sources. Use the [official Python and VS Code walkthrough](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server) for setup; avoid committing credentials.
+4. The client must perform MCP initialization, discover the exposed tool, and call it using the advertised schema; this is not an arbitrary REST endpoint. The server does not support dynamic client registration or client identity metadata. Compatible clients can also use its documented tasks extension for long-running requests.
+5. For unattended scenarios, review [service principal authentication (preview)](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-service-principal), tenant settings, permissions, and limitations; that guide currently excludes managed identities and service-principal access to KQL-backed agents.
+
+## Connect Microsoft Foundry
+
+Microsoft's older [Fabric data agent tool](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/fabric) was scheduled for deprecation on November 6, 2026. For new work, follow the current [Fabric IQ tool guide (preview)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/fabric-iq); for existing agents, see its [migration instructions](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/fabric-iq#migrate-from-the-fabric-data-agent-tool).
+
+In Foundry, connect **Fabric IQ (OneLake Catalog)**, select the appropriate item and hosted MCP server, configure the documented identity and permissions, then attach the tool to your agent. For API discovery, Microsoft documents a storage-audience discovery token and a potentially different `auth.audience` for the selected server; preserve its returned URL and query parameters. For a data agent, publish it first, verify same-region data-source capacity requirements and supported authentication, and test with authorized and unauthorized users. Foundry's Fabric IQ connection authentication is distinct from a direct MCP client's service-principal token.
+
+## Troubleshooting and validation
+
+| Symptom | Check |
+| --- | --- |
+| Agent missing from Copilot Studio | Publish it, confirm same tenant/account and workspace access, and use the correct harness and integration route. |
+| Empty or denied results | Check the selected User/Maker identity, data agent and underlying source permissions, row/column security, tenant policy, and data-source availability. |
+| MCP connection fails | Verify the published endpoint, streamable HTTP, Fabric token audience, and client support for authentication without dynamic client registration. |
+| Wrong or unreliable answers | Improve the agent and tool descriptions, model relationships and business definitions; compare generated queries and answers with trusted results. |
+| Works in one channel but not another | Check the specific route's channel support and current documentation; connected-agent preview and the newer tool-based route have different support. |
+
+Re-test after data, permission, connector, model, or product changes. Do not treat generated answers as guaranteed correct.

@@ -1,6 +1,10 @@
 # Terraform Deployment of Azure Resources for the Workshop
 
-> This repository contains Terraform configurations for setting up Microsoft Fabric Capacity and an SQL Server with a database on a public network, which are essential resources for this workshop.
+> This optional sample provisions a Fabric capacity and workspace, an Azure SQL logical server and Basic database, and a storage account and private container. The SQL database is an example data source, not a requirement for using a Fabric data agent. Review the configuration before deploying; the sample does not configure a SQL firewall rule or private endpoint, so connectivity and network exposure depend on your settings.
+
+> **Before you deploy:** This is a workshop sample, not a production-ready template. It pins an older beta Fabric provider and uses a PowerShell local provisioner; confirm provider compatibility, identity support, network controls, and a successful plan in your environment. It has not been validated against the latest provider. It creates billable resources, including the example F64 capacity.
+
+> **Secrets and state:** The sample `terraform.tfvars` contains a placeholder password. Replace it with a strong secret supplied through an approved secret-management process; do not commit real credentials. Terraform state can contain sensitive values even when a variable is marked `sensitive`. Restrict access to state and protect it according to your organization's policy.
 
 > **Tip**
 > About Infrastructure via Terraform, Terraform is an infrastructure as code (IaC) tool that allows you to define and provision your infrastructure using a high-level configuration language. This approach enables source control of the infrastructure itself, allowing you to manage not only the solution code but also the connections and configurations. By using Terraform, you can ensure a consistent and reproducible environment for your deployments, automate infrastructure provisioning, and maintain version control over your infrastructure changes. `Also, Microsoft provides other IaC tools such as Bicep and ARM templates. Bicep is a domain-specific language that uses declarative syntax to deploy Azure resources, offering a concise and easy-to-read alternative to JSON-based ARM templates. ARM templates are JSON files that define the infrastructure and configuration for your Azure solution. These tools provide flexibility and options to suit different preferences and requirements for managing Azure resources.`
@@ -37,7 +41,7 @@
 ├────── variables.tf
 ├────── provider.tf
 ├────── terraform.tfvars
-├────── remote-storage.tf
+├────── optional/remote-storage.tf
 ├────── outputs.tf
 ```
 
@@ -45,12 +49,12 @@
 - variables.tf `(Variable definitions)`: This file is used to define variables that can be used throughout your Terraform configuration. By using variables, you can make your configuration more flexible and reusable. For example, you can define variables for resource names, sizes, and other parameters that might change between environments.
 - provider.tf `(Provider configurations)`: Providers are plugins that Terraform uses to interact with cloud providers, SaaS providers, and other APIs. This file specifies which providers (e.g., AWS, Azure, Google Cloud) you are using and any necessary configuration for them, such as authentication details.
 - terraform.tfvars `(Variable values)`: This file contains the actual values for the variables defined in `variables.tf`. By separating variable definitions and values, you can easily switch between different sets of values for different environments (e.g., development, staging, production) without changing the main configuration files.
-- remote-storage.tf `(Remote state storage configuration)`: Terraform uses a state file to keep track of the resources it manages. This file configures remote state storage, which allows you to store the state file in a remote location (e.g., an S3 bucket, Azure Blob Storage). Remote state storage is crucial for collaboration and ensuring that the state file is not lost or corrupted.
+- optional/remote-storage.tf `(Optional remote state configuration)`: This file is in a subdirectory and is not automatically loaded by Terraform when running from `src`. The default configuration uses local state. To use the Azure backend, first provision a separate resource group, storage account, and container, configure access and the backend values, and intentionally add the backend configuration to the root module before `terraform init`. A backend must exist before initialization; it cannot depend on resources created by that same initialization. See [Terraform's Azure backend guidance](https://developer.hashicorp.com/terraform/language/backend/azurerm).
 - outputs.tf `(Output values)`: This file defines the output values that Terraform should return after applying the configuration. Outputs are useful for displaying information about the resources created, such as IP addresses, resource IDs, and other important details. They can also be used as inputs for other Terraform configurations or scripts.
 
 ## Finding `admin_principal_id` Using Azure CLI
 
-> The `admin_principal_id` is typically the Object ID of a user, group, or service principal in Azure Active Directory (AAD). You can find this ID in the Azure portal or by using the Azure CLI.
+> The sample declares `admin_principal_id`, but the current resources do not use that variable to grant capacity administration. The active identity and `fabric_capacity_admin_upns` in `main.tf` determine the capacity administrators. If supplying the required variable, an object ID can be found in Microsoft Entra ID using the Azure portal or Azure CLI; do not assume setting it grants access.
 
 Get the Object ID of list of Users:
 
@@ -78,7 +82,7 @@ graph TD;
     C -->|Delete Resource if needed| F[terraform destroy]
 ```
 > **Important**
-> Modify `terraform.tfvars` with your information, then run the following flow. The template uses an F64 Fabric capacity SKU. After the workshop, pause the capacity or delete the resource group to control costs.
+> Review the configuration and prerequisites above, then provide your own values. The example uses an F64 Fabric capacity SKU; select an appropriate supported SKU and budget. After the workshop, consider pausing the capacity or using the reviewed Terraform destroy plan to remove the resources. Pausing capacity does not remove other billable resources.
 
 ### 1. Log in to Azure
 

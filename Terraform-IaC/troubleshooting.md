@@ -36,7 +36,7 @@ At line:1 char:1
 #### Command line
 
 1. Open your command prompt.
-2. Use curl to download Terraform. Replace VERSION with the desired version number, for example `1.1.4`.
+2. Use curl to download Terraform. Replace VERSION with a version compatible with this configuration (`>= 1.8, < 2.0`) and consult the [official installation guide](https://developer.hashicorp.com/terraform/install) for your platform and package verification.
 
 ```sh
 curl -o terraform.zip https://releases.hashicorp.com/terraform/VERSION/terraform_VERSION_windows_amd64.zip
@@ -66,19 +66,7 @@ curl -o terraform.zip https://releases.hashicorp.com/terraform/VERSION/terraform
 
    <img width="479" alt="image" src="https://github.com/user-attachments/assets/a77f337f-d78d-4198-a838-bc802ef371f4" />
 
-2. Add the directory to your system's PATH:
-  
-      > By command line: <br/> `Assuming you have moved terraform.exe to C:\terraform, you can add this directory to the PATH using the following command`
-      
-      ```
-      setx PATH "%PATH%;C:\terraform"
-      ```
-    
-    
-      <img width="550" alt="image" src="https://github.com/user-attachments/assets/dd5fc584-e6b6-4922-a8cd-38a55afb99b1" />
-    
-      
-      > By GUI:
+2. Add the directory to your user or system PATH using the Windows environment variables editor:
       - Open the Start menu and search for `Environment Variables`.
       - Click on `Edit the system environment variables`
       
